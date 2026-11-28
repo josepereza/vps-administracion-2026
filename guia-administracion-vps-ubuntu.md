@@ -832,6 +832,29 @@ Si ves varios bloques con el mismo `server_name`, revisa cuál debe permanecer a
 
 **Precaución:** `nginx -T` puede mostrar rutas internas, certificados o valores incluidos en la configuración. No pegues su salida completa en foros o chats; comparte únicamente las líneas necesarias y oculta cualquier dato sensible.
 
+### Ver módulos y opciones de compilación con `nginx -V`
+
+Antes de copiar una configuración que usa una directiva poco común, comprueba qué versión y qué módulos trae tu Nginx. La opción es `-V` en mayúscula y muestra la información por la salida de error, por eso se añade `2>&1`:
+
+```bash
+sudo nginx -V 2>&1
+
+# Filtra las opciones relacionadas con módulos HTTP
+sudo nginx -V 2>&1 | tr ' ' '\n' | grep -- '--with-http'
+```
+
+El resultado suele incluir la versión y opciones como estas:
+
+```text
+nginx version: nginx/1.x.x
+--with-http_ssl_module
+--with-http_v2_module
+```
+
+`--with-http_ssl_module` indica soporte para HTTPS; una opción terminada en `=dynamic` señala un módulo que se puede cargar de forma dinámica. Esta comprobación ayuda a entender errores como `unknown directive` antes de editar varios archivos de Nginx.
+
+**Precaución:** `nginx -V` solo informa; no instala módulos ni habilita directivas. No descargues módulos de fuentes desconocidas para corregir un error. En Ubuntu, usa paquetes oficiales, valida con `sudo nginx -t` y aplica cambios mediante `reload`.
+
 ### El detalle importante de `proxy_pass`
 
 Con este bloque:
