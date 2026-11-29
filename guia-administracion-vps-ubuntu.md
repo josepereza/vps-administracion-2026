@@ -509,6 +509,24 @@ sudo systemctl show mi-api -p LimitNOFILE
 
 No aumentes límites de todos los servicios sin necesidad. Primero confirma con logs y métricas que existe presión real; un límite mayor no arregla una fuga de conexiones, archivos o sockets que la aplicación haya dejado abiertos.
 
+### Revisar el aislamiento de una API con `systemd-analyze security`
+
+`systemd` puede revisar las opciones de aislamiento de un servicio y señalar protecciones que todavía no usa. Es una auditoría local: no cambia el archivo `.service` ni reinicia la API.
+
+```bash
+sudo systemd-analyze security mi-api.service
+```
+
+Al final verás un nivel de exposición parecido a este:
+
+```text
+→ Overall exposure level for mi-api.service: 6.4 MEDIUM
+```
+
+Un valor menor suele indicar más restricciones activas. La salida también explica opciones concretas, por ejemplo limitar el acceso al directorio personal, separar dispositivos o impedir privilegios nuevos. Úsala para decidir qué medida investigar y probar primero en un entorno de prueba.
+
+**Precaución:** no copies todas las recomendaciones de golpe. Algunas protecciones pueden impedir que Node.js lea archivos de subida, una ruta bajo `/home` o un socket necesario. Aplica un cambio cada vez con `systemctl edit mi-api`, valida el servicio y conserva acceso SSH para poder revertirlo.
+
 ---
 
 ## 6. Logs: tu primera herramienta para diagnosticar
