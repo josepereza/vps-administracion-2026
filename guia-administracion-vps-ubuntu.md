@@ -335,6 +335,25 @@ sudo systemctl enable nginx
 
 Para cambios normales de Nginx, usa `reload`, no `restart`.
 
+### Encontrar el nombre correcto de un servicio
+
+Si `systemctl status postgres` responde que la unidad no existe, no adivines ni pruebes a reiniciar nombres parecidos. Busca las unidades cargadas que coincidan:
+
+```bash
+sudo systemctl list-units --type=service --all 'postgresql*'
+sudo systemctl list-units --type=service --all 'mi-api*'
+```
+
+Un resultado posible es:
+
+```text
+postgresql.service loaded active exited PostgreSQL RDBMS
+```
+
+La primera columna es el nombre que debes usar, por ejemplo `postgresql.service`; normalmente también puedes escribir `postgresql` sin `.service`. `active (exited)` puede ser normal en el servicio general de PostgreSQL en Ubuntu: puede actuar como unidad que coordina instancias, no como el proceso de base de datos en sí.
+
+**Precaución:** `list-units` solo consulta estado y no modifica nada. Antes de ejecutar `restart` o `stop`, confirma que has localizado la unidad correcta y comprueba las dependencias o conexiones activas si se trata de una base de datos.
+
 ### Inspeccionar por qué un servicio no arranca
 
 Antes de editar o reiniciar repetidamente una API, comprueba qué configuración está usando realmente `systemd` y qué ocurrió desde el último arranque del VPS:
