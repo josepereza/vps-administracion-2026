@@ -1185,6 +1185,31 @@ sudo systemctl status postgresql
 sudo -u postgres psql
 ```
 
+#### Ver el clúster PostgreSQL que realmente atiende conexiones
+
+En Ubuntu, `postgresql.service` puede ser una unidad general que coordina uno o varios clústeres. Para ver la instancia concreta, su versión, puerto y estado, usa:
+
+```bash
+sudo pg_lsclusters
+```
+
+Una salida típica es:
+
+```text
+Ver Cluster Port Status Owner    Data directory
+18  main    5432 online postgres /var/lib/postgresql/18/main
+```
+
+`online` significa que ese clúster está iniciado. Si necesitas consultar su unidad específica, el nombre habitual se forma con versión y clúster:
+
+```bash
+sudo systemctl status postgresql@18-main
+```
+
+Sustituye `18` y `main` por los valores que muestre tu propia salida; no los copies si tu VPS tiene otra versión o nombre.
+
+**Precaución:** `pg_lsclusters` solo muestra información. No reinicies, pares ni borres un clúster por probar: puede contener la base de datos que usa tu API. Haz una copia y comprueba las conexiones antes de cualquier mantenimiento.
+
 #### Comprobar si PostgreSQL está expuesto en la red
 
 Primero mira la dirección real donde escucha el proceso y, después, la configuración que PostgreSQL tiene cargada:
