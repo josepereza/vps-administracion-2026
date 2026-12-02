@@ -1185,6 +1185,18 @@ sudo systemctl status postgresql
 sudo -u postgres psql
 ```
 
+#### Comprobar si PostgreSQL acepta conexiones con `pg_isready`
+
+Antes de reiniciar una API Node.js, verifica que PostgreSQL responde en local:
+
+```bash
+sudo -u postgres pg_isready -h 127.0.0.1 -p 5432
+```
+
+El resultado esperado es `127.0.0.1:5432 - accepting connections`. Si indica `no response` o `rejecting connections`, revisa primero el clúster, los logs y el puerto antes de tocar la API.
+
+**Precaución:** esta prueba solo verifica disponibilidad del servidor PostgreSQL; no confirma credenciales, permisos ni que una base de datos concreta exista. Mantén `5432` cerrado al público cuando la API y la base de datos vivan en el mismo VPS.
+
 #### Ver el clúster PostgreSQL que realmente atiende conexiones
 
 En Ubuntu, `postgresql.service` puede ser una unidad general que coordina uno o varios clústeres. Para ver la instancia concreta, su versión, puerto y estado, usa:
