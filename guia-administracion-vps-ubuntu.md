@@ -354,6 +354,25 @@ La primera columna es el nombre que debes usar, por ejemplo `postgresql.service`
 
 **Precaución:** `list-units` solo consulta estado y no modifica nada. Antes de ejecutar `restart` o `stop`, confirma que has localizado la unidad correcta y comprueba las dependencias o conexiones activas si se trata de una base de datos.
 
+### Ver uso y límite de memoria de una API
+
+Una API puede consumir mucha RAM aunque el VPS todavía tenga memoria libre. Consulta el consumo actual y el límite que `systemd` tiene aplicado:
+
+```bash
+sudo systemctl show mi-api -p MemoryCurrent -p MemoryMax
+```
+
+Ejemplo:
+
+```text
+MemoryCurrent=248094720
+MemoryMax=536870912
+```
+
+Los valores están en bytes: en este caso la API usa unos 237 MiB y tiene un máximo de 512 MiB. Si `MemoryMax=infinity`, el servicio no tiene un límite propio y comparte la RAM disponible del VPS con el resto de procesos.
+
+**Precaución:** no pongas un límite bajo solo para reducir memoria; Node.js puede cerrarse o ser terminado si lo supera. Primero observa el consumo normal con carga real, deja margen para picos y prueba cualquier límite en un entorno seguro antes de producción.
+
 ### Inspeccionar por qué un servicio no arranca
 
 Antes de editar o reiniciar repetidamente una API, comprueba qué configuración está usando realmente `systemd` y qué ocurrió desde el último arranque del VPS:
