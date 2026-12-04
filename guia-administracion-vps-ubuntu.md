@@ -248,6 +248,24 @@ sudo du -sh /var/log/* 2>/dev/null | sort -h
 
 Como regla práctica, investiga a partir de 80% de disco y actúa antes de llegar al 90%. Revisa logs, builds antiguos, copias de seguridad locales y archivos subidos; no borres nada sin confirmar su función.
 
+### Detectar archivos borrados que todavía ocupan disco
+
+Un proceso puede mantener abierto un archivo incluso después de que se haya borrado. En ese caso, `df -h` sigue mostrando el espacio ocupado, pero `du` ya no encuentra el archivo porque su nombre desapareció. Es habitual tras eliminar un log grande mientras Nginx, Node.js o una base de datos todavía lo tiene abierto.
+
+```bash
+sudo lsof +L1
+```
+
+La salida muestra archivos abiertos con al menos un enlace eliminado. Por ejemplo, una línea con `node`, una ruta terminada en `(deleted)` y un tamaño grande indica que ese proceso conserva espacio de un archivo que ya no se ve en el directorio.
+
+Para revisar un proceso concreto, sustituye el PID por el que aparezca en la primera columna numérica de la salida:
+
+```bash
+sudo lsof -p PID
+```
+
+**Precaución:** no mates procesos ni borres nada más solo para recuperar espacio. Si confirmas que el archivo era un log o temporal y el servicio puede reiniciarse sin interrumpir usuarios, reinicia únicamente ese servicio de forma controlada; al cerrarse el archivo, el sistema libera el espacio. Evita reiniciar una base de datos sin una ventana de mantenimiento o sin comprobar primero su estado.
+
 ### Transferencia y tráfico de red
 
 Ver interfaces y contadores acumulados desde el último reinicio:
