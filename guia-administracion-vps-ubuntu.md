@@ -422,6 +422,34 @@ sudo systemctl status mi-api --no-pager
 
 Si `systemd` ha bloqueado el servicio por demasiados reinicios, usa `sudo systemctl reset-failed mi-api` **solo después** de corregir la causa. No publiques la salida completa de `systemctl cat` si incluye secretos directamente en el servicio; guarda las claves en un `EnvironmentFile` con permisos restringidos.
 
+### Ver el código de salida del último intento
+
+Cuando una API termina al iniciar, `systemctl status` suele resumir el error, pero `systemctl show` entrega campos fáciles de copiar y comparar:
+
+```bash
+sudo systemctl show mi-api \
+  -p Result -p ExecMainCode -p ExecMainStatus
+```
+
+Ejemplo de una aplicación que salió con error:
+
+```text
+Result=exit-code
+ExecMainCode=1
+ExecMainStatus=1
+```
+
+`Result=exit-code` indica que el comando principal terminó con error. `ExecMainStatus=1` es el código que devolvió la aplicación; en Node.js suele significar que debes mirar el mensaje inmediatamente anterior en el journal, por ejemplo una variable de entorno ausente, un puerto ocupado o una conexión fallida a PostgreSQL.
+
+Un valor frecuente y distinto es `ExecMainStatus=203`: normalmente significa que `systemd` no pudo ejecutar `ExecStart`, por una ruta incorrecta, permisos insuficientes o un binario inexistente. Comprueba la orden configurada antes de editarla:
+
+```bash
+sudo systemctl show mi-api -p ExecStart
+command -v node
+```
+
+**Precaución:** el código no explica por sí solo la causa completa. No lo soluciones cambiando permisos de forma general ni usando `chmod 777`; contrástalo siempre con `sudo journalctl -u mi-api -b -n 80 --no-pager` y modifica solo la ruta, usuario o variable que confirme el log.
+
 ### Detectar ciclos de reinicio de una API
 
 Con `Restart=always`, `systemd` puede levantar una API después de que falle. Eso es útil, pero una aplicación que arranca y cae una y otra vez puede parecer disponible durante unos segundos. Consulta el contador de reinicios y el estado actual:
