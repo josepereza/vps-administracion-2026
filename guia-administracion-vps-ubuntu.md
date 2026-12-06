@@ -1441,6 +1441,28 @@ curl -s -o /dev/null -w "%{http_code}\\n" http://localhost/api/health
 
 Se espera una lista vacía de unidades fallidas y un código `200`. Lee con cuidado el resumen de `apt upgrade` antes de aceptar: no uses `apt full-upgrade`, ni reinicies, sin entender qué paquetes se eliminarían o sustituirían. Si el sistema indica que hace falta reiniciar, planifica una ventana breve y verifica el acceso SSH antes.
 
+### Comprobar paquetes retenidos antes de actualizar
+
+Un paquete puede estar marcado como retenido (*hold*), de modo que `apt upgrade` no lo actualiza aunque exista una versión nueva. Es útil para evitar un cambio concreto, pero también puede dejar Nginx, Node.js u otra pieza sin parches de seguridad si se olvida.
+
+```bash
+# No muestra nada si no hay paquetes retenidos
+apt-mark showhold
+
+# Muestra la versión instalada y la candidata para Nginx
+apt-cache policy nginx
+```
+
+Ejemplo de salida si `nginx` está retenido:
+
+```text
+nginx
+```
+
+En `apt-cache policy`, la línea `Installed` indica lo que tienes instalado y `Candidate` la versión que instalaría APT. Si son distintas y el paquete aparece en `showhold`, el hold explica por qué no se actualiza.
+
+**Precaución:** no ejecutes `apt-mark unhold` solo por ver un paquete aquí. Primero confirma por qué se retuvo, revisa compatibilidad con tu configuración y haz copia de `/etc/nginx` o prueba el cambio. Después de una actualización de Nginx, valida siempre con `sudo nginx -t` antes de recargarlo.
+
 ---
 
 ## 16. Rutina recomendada
