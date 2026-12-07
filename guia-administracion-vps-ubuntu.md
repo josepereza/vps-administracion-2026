@@ -547,6 +547,38 @@ JWT_SECRET=una_clave_larga_y_privada
 
 No pongas secretos en Git ni dentro del archivo `.service`.
 
+### Comprobar el archivo de entorno sin revelar secretos
+
+Si una API falla al arrancar por una variable ausente, confirma primero qué archivo de entorno tiene configurado `systemd` y que sus permisos son restrictivos:
+
+```bash
+sudo systemctl show mi-api -p EnvironmentFiles
+sudo stat -c '%A %U:%G %n' /etc/mi-api.env
+```
+
+Una salida adecuada de `stat` se parece a esta:
+
+```text
+-rw------- root:root /etc/mi-api.env
+```
+
+Eso significa que solo `root` puede leer y modificar el archivo. Para comprobar una opción que no es secreta sin mostrar el resto del contenido, por ejemplo el entorno de ejecución:
+
+```bash
+sudo grep -q '^NODE_ENV=production$' /etc/mi-api.env \
+  && echo 'NODE_ENV configurado' \
+  || echo 'Revisar NODE_ENV'
+```
+
+El resultado esperado es `NODE_ENV configurado`. Si editas el archivo, normalmente basta con reiniciar el servicio para que Node.js reciba los nuevos valores:
+
+```bash
+sudo systemctl restart mi-api
+sudo systemctl status mi-api --no-pager
+```
+
+**Precaución:** no uses `sudo cat /etc/mi-api.env`, `systemctl show mi-api -p Environment` ni pegues su contenido en capturas; pueden revelar contraseñas, tokens o `JWT_SECRET`. `grep -q` solo comunica si la línea buscada existe, sin imprimirla.
+
 ### Revisar el límite de archivos abiertos de una API
 
 Cada conexión HTTP, archivo de log o socket usa un descriptor de archivo. Si una API recibe muchas conexiones y llega a su límite, puede fallar con errores como `EMFILE: too many open files` aunque todavía tenga RAM disponible.
