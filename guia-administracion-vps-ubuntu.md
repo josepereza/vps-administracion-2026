@@ -547,6 +547,35 @@ JWT_SECRET=una_clave_larga_y_privada
 
 No pongas secretos en Git ni dentro del archivo `.service`.
 
+### Comprobar qué Node.js ejecuta realmente la API
+
+El `node --version` de tu terminal puede no coincidir con el que usa `systemd`, especialmente si instalaste Node.js con `nvm` para tu usuario. Comprueba primero el PID del servicio y luego el ejecutable real que tiene abierto:
+
+```bash
+PID=$(sudo systemctl show mi-api -p MainPID --value)
+echo "$PID"
+sudo readlink -f /proc/$PID/exe
+sudo /proc/$PID/exe --version
+```
+
+Con una API activa, una salida típica sería:
+
+```text
+1842
+/usr/bin/node
+v22.14.0
+```
+
+El primer número es el PID de la API, la segunda línea es el binario que ejecuta y la última su versión. Compárala con la ruta configurada en el servicio:
+
+```bash
+sudo systemctl show mi-api -p ExecStart
+```
+
+Si `MainPID=0`, la API no está activa; consulta `sudo systemctl status mi-api --no-pager` y su journal antes de buscar la versión.
+
+**Precaución:** estos comandos solo inspeccionan. No sustituyas `ExecStart` por una ruta de `nvm` copiada desde tu sesión SSH: el servicio puede ejecutarse con otro usuario y no cargar ese entorno. Usa una ruta absoluta verificada, prueba el despliegue y reinicia la API de forma controlada.
+
 ### Comprobar el archivo de entorno sin revelar secretos
 
 Si una API falla al arrancar por una variable ausente, confirma primero qué archivo de entorno tiene configurado `systemd` y que sus permisos son restrictivos:
