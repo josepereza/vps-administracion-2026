@@ -233,6 +233,30 @@ Fíjate especialmente en `available`, no solo en `free`: Linux usa RAM libre com
 
 En `vmstat`, una actividad alta repetida en las columnas `si` y `so` indica que el sistema está moviendo memoria entre RAM y swap. No reinicies sin conocer la causa: primero identifica el proceso que consume memoria.
 
+### Comprobar si el kernel terminó una API por falta de memoria
+
+Cuando ya no queda memoria utilizable, el kernel puede activar el *OOM killer* y terminar un proceso, como `node`, para evitar que todo el VPS se bloquee. La API puede desaparecer de forma aparentemente repentina. Busca ese evento en los mensajes del kernel del arranque actual:
+
+```bash
+sudo journalctl -k -b --grep='Out of memory|Killed process' --no-pager
+```
+
+Una salida posible es:
+
+```text
+kernel: Out of memory: Killed process 1842 (node) total-vm:...
+```
+
+Esto indica que el kernel terminó el proceso `node` con PID `1842` por presión de memoria. Si no sale nada, no hay un evento OOM registrado en el journal de este arranque. Contrasta el hallazgo con el servicio y el uso de memoria:
+
+```bash
+sudo systemctl status mi-api --no-pager
+free -h
+ps aux --sort=-%mem | head -n 10
+```
+
+**Precaución:** no aumentes la swap ni limites la memoria de Node.js sin medir su consumo real. La causa puede ser una fuga de memoria, demasiados procesos, una consulta pesada o un VPS insuficiente. El comando solo consulta registros y no reinicia ni elimina nada.
+
 ### Espacio de disco e inodos
 
 ```bash
