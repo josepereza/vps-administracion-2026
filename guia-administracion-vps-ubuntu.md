@@ -1159,6 +1159,29 @@ Para una SPA Angular, `try_files ... /index.html` es necesario: permite que al a
 
 Evita subir `node_modules` al servidor si solo necesitas archivos estáticos compilados.
 
+### Probar los permisos de Angular como el usuario de Nginx
+
+Un `403 Forbidden` después de desplegar puede significar que Nginx no puede leer `index.html`, aunque tú sí puedas verlo con tu usuario SSH. Prueba el acceso usando el mismo usuario habitual de Nginx en Ubuntu:
+
+```bash
+sudo -u www-data test -r /var/www/mi-frontend/browser/index.html \
+  && echo 'Nginx puede leer index.html' \
+  || echo 'Nginx no puede leer index.html'
+
+namei -l /var/www/mi-frontend/browser/index.html
+```
+
+El primer comando debe mostrar `Nginx puede leer index.html`. `namei -l` enseña los permisos de cada directorio de la ruta; `www-data` necesita permiso `x` en todos los directorios y permiso `r` en el archivo.
+
+Si confirmas que los permisos son el problema, aplica permisos mínimos al contenido estático:
+
+```bash
+sudo find /var/www/mi-frontend/browser -type d -exec chmod 755 {} \;
+sudo find /var/www/mi-frontend/browser -type f -exec chmod 644 {} \;
+```
+
+**Precaución:** comprueba primero que la ruta coincide con el `root` real de Nginx. No uses `chmod -R 777` ni cambies propietario de todo `/var/www` sin necesidad: los archivos Angular solo requieren lectura pública, no escritura pública.
+
 ### Copiar una nueva versión con `rsync`
 
 `rsync` copia solo los archivos que han cambiado. Es útil para actualizar la carpeta que Nginx publica sin subir manualmente todo el proyecto.
