@@ -743,6 +743,37 @@ sudo grep -C 2 "502" /var/log/nginx/access.log
 
 Lo esperado es localizar el archivo y el momento exacto del problema. No uses `grep` sobre directorios enormes como `/` y evita compartir resultados que contengan tokens, cookies o datos personales.
 
+### Resumir códigos HTTP recientes de Nginx
+
+Después de un despliegue, contar códigos de respuesta ayuda a distinguir una incidencia real de una ruta aislada. En el formato de acceso habitual de Nginx, el campo 9 es el código HTTP:
+
+```bash
+sudo tail -n 1000 /var/log/nginx/access.log \
+  | awk '{print $9}' \
+  | sort | uniq -c | sort -nr
+```
+
+Ejemplo de resultado:
+
+```text
+  920 200
+   48 304
+   19 404
+    3 502
+```
+
+Aquí la mayoría de peticiones terminó bien con `200`; `304` significa que el navegador reutilizó una respuesta en caché. Un número creciente de `404` puede indicar rutas Angular, recursos ausentes o bots; `502` suele señalar que Nginx no puede obtener respuesta de la API.
+
+Para ver cuáles fueron las rutas con `404` dentro de esas mismas mil líneas:
+
+```bash
+sudo tail -n 1000 /var/log/nginx/access.log \
+  | awk '$9 == 404 {print $7}' \
+  | sort | uniq -c | sort -nr | head
+```
+
+**Precaución:** el access log puede contener rutas, parámetros e IP de visitantes. No lo publiques completo. Estos comandos solo leen el log; antes de bloquear una IP o cambiar Nginx, confirma si la ruta es legítima y revisa también el bloque `try_files` de Angular o el proxy de la API.
+
 ### Evitar que los logs llenen el disco
 
 Los logs antiguos pueden consumir todo el espacio del VPS. Ubuntu usa `logrotate` para comprimirlos, conservar solo un número limitado y crear archivos nuevos sin detener Nginx.
